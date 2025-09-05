@@ -1,5 +1,5 @@
 {
-  "name": "packet-parser",
+  "name": "cjson",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
@@ -13,11 +13,12 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@rescript/core": "^1.6.1",
     "esbuild": "^0.12.28",
     "fast-glob": "^3.2.7",
     "fs-extra": "^10.0.0",
     "is-var-name": "^2.0.0",
     "node-dev": "^7.0.0",
-    "rescript": "^9.1.4"
+    "rescript": "^11.1.4"
   }
 }

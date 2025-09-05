@@ -46,7 +46,7 @@ module ParseError = {
     error.stack->Belt.Array.reduce([], (acc, (loc, message)) => {
       let line = Location.line(loc)
       let column = Location.col(loc)
-      let finalMessage = j`$message at $line:$column`
+      let finalMessage = `${message} at ${line->String.make}:${column->String.make}`
       acc->Belt.Array.concat([finalMessage])
     })
 
@@ -119,7 +119,7 @@ module Base = {
         }
         Ok((result, newLoc))
       } else {
-        Error(ParseError.make(loc, j`Expected: ${reg->Js.Re.source} got: $sstr`))
+        Error(ParseError.make(loc, `Expected: ${reg->Js.Re.source} got: ${sstr}`))
       }
     },
   )
@@ -140,7 +140,7 @@ let string = str => Base.Simple(
     if input == str {
       Ok((str, loc->Location.inc(length)))
     } else {
-      Error(ParseError.make(loc, j`Expected: $str got: $input`))
+      Error(ParseError.make(loc, `Expected: ${str} got: ${input}`))
     }
   },
 )
@@ -152,7 +152,7 @@ let tag = (str, value) => Base.Simple(
     if input == str {
       Ok((value, loc->Location.inc(length)))
     } else {
-      Error(ParseError.make(loc, j`Expected: $str got: $input`))
+      Error(ParseError.make(loc, `Expected: ${str} got: ${input}`))
     }
   },
 )

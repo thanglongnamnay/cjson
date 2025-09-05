@@ -290,3 +290,4 @@ type/config.d.ts
 .bsb.lock
 .clinic
 test/
+*.mjs

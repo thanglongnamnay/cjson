@@ -1,4 +1,4 @@
-let explode = str => str->Js.String2.split("")->Belt.Array.map(String.get(_, 0))
+let explode = str => str->Js.String2.split("")->Belt.Array.map(OCamlCompat.String.get(_, 0))
 
 let char_to_string = char => char->Char.code->Js.String2.fromCharCode
 
