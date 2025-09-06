@@ -12,6 +12,29 @@ type rec schema =
   | Map(schema)
   | Object(Map.String.t<schema>)
 
+let rec similar = (a, b) =>
+  switch (a, b) {
+  | (Unknown, Unknown) => 1.0
+  | (Bool, Bool) => 1.0
+  | (Int64, Int64) => 1.0
+  | (Double, Double) => 1.0
+  | (String, String) => 1.0
+  | (Option(a), Option(b)) => similar(a, b)
+  | (Array(a), Array(b)) => similar(a, b)
+  | (Map(a), Map(b)) => similar(a, b)
+  | (Object(a), Object(b)) => {
+      let sim = Belt.Map.String.mergeU(a, b, (key, schema1, schema2) =>
+        Some(switch (schema1, schema2) {
+          | (Some(schema1), Some(schema2)) => similar(schema1, schema2)
+          | _ => 0.0
+        })
+      )
+      let sum = sim->Map.String.reduceU(0.0, (acc, _, v) => acc +. v)
+      sum /. sim->Map.String.size->Belt.Int.toFloat
+    }
+  | _ => 0.0
+  }
+
 let rec stringify = schema =>
   switch schema {
   | Unknown => "unknown"
@@ -37,6 +60,7 @@ let rec stringify = schema =>
 let rec join = (a, b) => {
   switch (a, b) {
   | (Unknown, Unknown) => Unknown
+  | (Option(a), Option(b)) => Option(join(a, b))
   | (Unknown, Option(b)) => Option(b)
   | (Option(a), Unknown) => Option(a)
   | (Unknown, b) => Option(b)
@@ -55,9 +79,11 @@ let rec join = (a, b) => {
     Map.String.merge(a, b, (_, a, b) => {
       switch (a, b) {
       | (Some(a), Some(b)) => Some(join(a, b))
+      | (Some(Option(a)), None) => Some(Option(a))
       | (Some(a), None) => Some(Option(a))
+      | (None, Some(Option(b))) => Some(Option(b))
       | (None, Some(b)) => Some(Option(b))
-      | (None, None) => assert false
+      | (None, None) => assert(false)
       }
     })->Object
   | (Bool, Bool) => Bool
@@ -77,17 +103,17 @@ let rec join = (a, b) => {
   }
 }
 
-let rec toSchema = json => {
+let rec toSchema = (json, ~similarity:float = 0.9) => {
   switch json {
   | JBool(_) => Bool
   | JNumber(value) => value->Int64.of_float->Int64.to_float == value ? Int64 : Double
   | JString(_) => String
-  | JOption(v) => Option(v->Option.map(toSchema)->Option.getWithDefault(Unknown))
+  | JOption(v) => Option(v->Option.map(toSchema(_, ~similarity))->Option.getWithDefault(Unknown))
   | JArray([]) => Array(Unknown)
   | JArray(v) =>
-    v->Array.reduce(v->Array.getExn(0)->toSchema, (a, v) => join(a, v->toSchema))->Array
+    v->Array.reduce(v->Array.getExn(0)->toSchema(_, ~similarity), (a, v) => join(a, v->toSchema(_, ~similarity)))->Array
   | JObject(v) => {
-      let schemas = v->Map.String.map(toSchema)
+      let schemas = v->Map.String.map(toSchema(_, ~similarity))
       let first = schemas->Map.String.findFirstBy((_, _) => true)
       if first->Option.isNone {
         Object([]->Map.String.fromArray)
@@ -109,10 +135,10 @@ let rec toSchema = json => {
           | _ =>
             if (
               schemas->Map.String.size > 1 &&
-                schemas->Map.String.every((_, schema) => schema == firstSchema)
+                schemas->Map.String.reduceU(0.0, (acc, _, schema) => acc +. similar(schema, firstSchema)) /. schemas->Map.String.size->Belt.Int.toFloat >= similarity
             ) {
               // all object same type
-              Map(firstSchema)
+              Map(schemas->Map.String.reduceU(firstSchema, (acc, _, schema) => join(acc, schema)))
             } else {
               Object(schemas)
             }

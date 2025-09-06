@@ -47,7 +47,7 @@ let number = lazy (
   ))
 )
 let objectMemberP = expr =>
-  regex("\"([^\"]*)\"\s*:\s*")->flatMap(captured =>
+  regex("\"([^\"]*)\"\\s*:\\s*")->flatMap(captured =>
     expr->map(value => (captured->Belt.Array.getExn(1), value))
   )
 let splitByColon = expr => expr->spaceAround->sepBy(string(","), _)

@@ -196,7 +196,7 @@ module Make = (P: IParser) => {
 
   let eof = regex("$")->slice->map(_ => ())->label("Expected EOF", _)
 
-  let whitespace = regex("[\s]*")->slice->map(_ => ())
+  let whitespace = regex("[\\s]*")->slice->map(_ => ())
 
   let spaceAround = bodyP =>
     whitespace->flatMap(_ => bodyP->flatMap(result => whitespace->map(_ => result)))
@@ -204,7 +204,14 @@ module Make = (P: IParser) => {
   let surround = (openP, bodyP, closeP) =>
     openP->flatMap(_ => spaceAround(bodyP)->flatMap(result => closeP->map(_ => result)))
 
-  let number = regex("-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?")->slice
+  let number = regex("-?\\d+(?:\\.\\d*)?(?:[eE][+\\-]?\\d+)?")->slice
 
   let str = regex("\"([^\"]*)\"")->map(matches => matches->Belt.Array.getExn(1))
+
+  module Ops = {
+    let \"*" = map
+    let \"**" = flatMap
+    let \"^" = seq2
+    let \"||" = orElse
+  }
 }

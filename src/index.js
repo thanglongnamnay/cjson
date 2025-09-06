@@ -3,6 +3,7 @@ const glob = require('fast-glob');
 const fs = require('fs-extra');
 const path = require('path');
 const JsonToCpp = require('./JsonToCpp.bs');
+const JsonToTs = require('./JsonToTs.bs');
 
 const main = async (argv) => {
   const files = await glob(argv[2]);
@@ -10,8 +11,11 @@ const main = async (argv) => {
   return Promise.all(files.map(async (file) => {
     try {
       const content = await fs.readFile(file, 'utf8');
-      const cpp = JsonToCpp.run(path.parse(file).name, content);
+      const name = path.parse(file).name;
+      const cpp = JsonToCpp.run(name, content);
       await fs.outputFile(file.replace(".json", "_generated.h"), cpp);
+      const ts = JsonToTs.run(name, content);
+      await fs.outputFile(file.replace(".json", "_generated.ts"), ts);
     } catch (e) {
       console.error("Some go wrong while parsing file:", file, e);
     }

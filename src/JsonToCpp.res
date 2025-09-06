@@ -4,7 +4,7 @@ type cppType = {
 }
 let makeCppType = (typedef, expr) => {typedef: typedef, expr: expr}
 let makeTemplatedType = (t, template) => {
-  makeCppType(t.typedef, j`${template}<${t.expr}>`)
+  makeCppType(t.typedef, `${template}<${t.expr}>`)
 }
 let reserverWords = [
   "asm",
@@ -66,10 +66,10 @@ let rec genCpp = (name, schema) => {
   | Int64 => makeCppType("", "long long")
   | Double => makeCppType("", "double")
   | String => makeCppType("", "std::string")
-  | Option(schema) => makeTemplatedType(genCpp(j`${name}_element`, schema), "maybe")
+  | Option(schema) => makeTemplatedType(genCpp(`${name}_element`, schema), "maybe")
   | Array(Unknown) => makeCppType("", "vector<unknown>")
-  | Array(schema) => makeTemplatedType(genCpp(j`${name}_element`, schema), "vector")
-  | Map(schema) => makeTemplatedType(genCpp(j`${name}_element`, schema), "map")
+  | Array(schema) => makeTemplatedType(genCpp(`${name}_element`, schema), "vector")
+  | Map(schema) => makeTemplatedType(genCpp(`${name}_element`, schema), "map")
   | Object(entries) => {
       let types =
         entries->Belt.Map.String.toArray->Belt.Array.map(((key, value)) => genCpp(key, value))
@@ -85,36 +85,36 @@ let rec genCpp = (name, schema) => {
         ->Belt.Array.map(((name, value)) => (name, value, genCpp(name, value)))
       let tie = prefix =>
         elements
-        ->Belt.Array.map(((name, _, _)) => j`${prefix}.${safe(name)}`)
+        ->Belt.Array.map(((name, _, _)) => `${prefix}.${safe(name)}`)
         ->Js.Array2.joinWith(", ")
       let tieLhs = tie("lhs")
       let tieRhs = tie("rhs")
       let declarations =
         elements
-        ->Belt.Array.map(((name, _, t)) => j`const ${t.expr} ${safe(name)}` ++ ";\n")
+        ->Belt.Array.map(((name, _, t)) => `const ${t.expr} ${safe(name)}` ++ ";\n")
         ->Js.Array2.joinWith("")
       let assignments =
         elements
         ->Belt.Array.map(((name, value, _)) => {
           let name' = safe(name)
           switch value {
-          | Unknown => j`${name'}()`
-          | Bool => j`${name'}(v["${name}"].GetBool())`
-          | Int64 => j`${name'}(v["${name}"].GetInt64())`
-          | Double => j`${name'}(v["${name}"].GetDouble())`
-          | String => j`${name'}(v["${name}"].GetString())`
-          | Option(_) => j`${name'}(v, "${name}")`
-          | Array(Unknown) => j`${name'}(vector<unknown>())`
-          | Array(_) => j`${name'}(v["${name}"])`
-          | Map(_) => j`${name'}(v["${name}"])`
-          | Object(_) => j`${name'}(v["${name}"])`
+          | Unknown => `${name'}()`
+          | Bool => `${name'}(v["${name}"].GetBool())`
+          | Int64 => `${name'}(v["${name}"].GetInt64())`
+          | Double => `${name'}(v["${name}"].GetDouble())`
+          | String => `${name'}(v["${name}"].GetString())`
+          | Option(_) => `${name'}(v, "${name}")`
+          | Array(Unknown) => `${name'}(vector<unknown>())`
+          | Array(_) => `${name'}(v["${name}"])`
+          | Map(_) => `${name'}(v["${name}"])`
+          | Object(_) => `${name'}(v["${name}"])`
           }
         })
         ->Js.Array2.joinWith(",\n")
       let name' = safe(name) ++ "_t"
       makeCppType(
         elements->Belt.Array.length > 0
-          ? j`struct ${name'} {
+          ? `struct ${name'} {
           ${typedefs}
           ${declarations}
           explicit ${name'}(const rapidjson::Value& v) :
@@ -137,7 +137,7 @@ let rec genCpp = (name, schema) => {
               return !(lhs == rhs);
           }
           };`
-          : j`struct ${name'} {
+          : `struct ${name'} {
             explicit ${name'}(const rapidjson::Value& v) {}
           }`,
         name',
@@ -147,9 +147,10 @@ let rec genCpp = (name, schema) => {
 }
 
 let run = (name, json) => {
-  let cpp = JsonToCode.run(json)->genCpp(name, _)
+  let schema = JsonToCode.run(json)
+  let cpp = schema->genCpp(name, _)
 
-  j`
+  `
 #ifndef ${name->Js.String2.toUpperCase}_GENERATED_H
 #define ${name->Js.String2.toUpperCase}_GENERATED_H
 

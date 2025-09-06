@@ -6,22 +6,22 @@ type rec t =
 open StringParser
 
 let aget = Belt.Array.getExn
-let splitByComma = expr => expr->spaceAround->sepBy(string(","), _)->map(Belt.Array.reverse)
+let splitByComma = expr => expr->spaceAround->sepBy(string(","), _)->map(Belt.Array.reverse(_))
 
 let ttrue = tag("true", Variable("true"))
 let tfalse = tag("false", Variable("false"))
-let tstring = str->map(s => Variable(j`"$s"`))
+let tstring = str->map(s => Variable(`"${s}"`))
 let tnumber = number->map(s => Variable(s))
-let atom = regex("[^()][\w]*")->slice->map(v => Variable(v))
+let atom = regex("[^()][\\w]*")->slice->map(v => Variable(v))
 let literal = anyOf([lazy ttrue, lazy tfalse, lazy tstring, lazy tnumber])
 
 let openParen = string("(")->spaceAround->map(_ => ())
 let closeParen = string(")")->spaceAround->map(_ => ())
 let comma = string(",")->spaceAround->map(_ => ())
-let tlist = expr => expr->sepBy(comma, _)->map(Belt.Array.reverse)
+let tlist = expr => expr->sepBy(comma, _)->map(Belt.Array.reverse(_))
 let params = expr => surround(openParen, tlist(expr), closeParen)
 let call = expr =>
-  seq2(lazy (regex("[^()]\w+")->slice), lazy (expr->params))->map(((name, params)) => FunctionCall(
+  seq2(lazy (regex("[^()]\\w+")->slice), lazy (expr->params))->map(((name, params)) => FunctionCall(
     name,
     params,
   ))
